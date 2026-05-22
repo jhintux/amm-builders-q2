@@ -788,6 +788,50 @@
       ]
     },
     {
+      "name": "lock",
+      "discriminator": [
+        21,
+        19,
+        208,
+        43,
+        237,
+        62,
+        255,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.seed",
+                "account": "Config"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "swap",
       "discriminator": [
         248,
@@ -1084,6 +1128,50 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "unlock",
+      "discriminator": [
+        101,
+        155,
+        40,
+        21,
+        158,
+        189,
+        56,
+        203
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.seed",
+                "account": "Config"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
     },
     {
       "name": "withdraw",
@@ -1545,26 +1633,41 @@
     },
     {
       "code": 6013,
+      "name": "PoolAlreadyLocked",
+      "msg": "Pool is already locked"
+    },
+    {
+      "code": 6014,
+      "name": "PoolNotLocked",
+      "msg": "Pool is not locked"
+    },
+    {
+      "code": 6015,
+      "name": "Unauthorized",
+      "msg": "Unauthorized"
+    },
+    {
+      "code": 6016,
       "name": "EmptyReserve",
       "msg": "Reserve is empty"
     },
     {
-      "code": 6014,
+      "code": 6017,
       "name": "NoLpSupply",
       "msg": "LP supply is zero"
     },
     {
-      "code": 6015,
+      "code": 6018,
       "name": "LiquidityTooLow",
       "msg": "Liquidity amount is too low"
     },
     {
-      "code": 6016,
+      "code": 6019,
       "name": "AmountTooLow",
       "msg": "Amount is too low"
     },
     {
-      "code": 6017,
+      "code": 6020,
       "name": "InsufficientLpAmount",
       "msg": "Insufficient LP amount"
     }

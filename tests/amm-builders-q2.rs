@@ -1,5 +1,4 @@
 use ::amm_builders_q2::math::{Calculator, U128};
-use anchor_lang::AccountSerialize;
 use anchor_litesvm::{AnchorContext, AnchorLiteSVM, AssertionHelpers, Signer};
 use litesvm_token::{
     get_spl_account,
@@ -8,7 +7,6 @@ use litesvm_token::{
 };
 use litesvm_utils::{LiteSVM, TestHelpers};
 use solana_sdk::{
-    account::Account,
     pubkey::Pubkey,
     signature::{read_keypair_file, Keypair},
 };
@@ -374,26 +372,36 @@ fn execute_swap(
         .assert_success();
 }
 
-fn set_pool_locked(ctx: &mut AnchorContext, pool: &PoolSetup) {
-    let mut config: amm_builders_q2::accounts::Config = ctx.get_account(&pool.config).unwrap();
-    config.locked = true;
-
-    let mut data = Vec::new();
-    config.try_serialize(&mut data).unwrap();
-
-    let existing = ctx.svm.get_account(&pool.config).unwrap();
-    ctx.svm
-        .set_account(
-            pool.config,
-            Account {
-                lamports: existing.lamports,
-                data,
-                owner: ctx.program_id,
-                executable: false,
-                rent_epoch: existing.rent_epoch,
-            },
-        )
+fn execute_lock(ctx: &mut AnchorContext, authority: &Keypair, pool: &PoolSetup) {
+    let ix = ctx
+        .program()
+        .accounts(amm_builders_q2::client::accounts::Lock {
+            authority: authority.pubkey(),
+            config: pool.config,
+        })
+        .args(amm_builders_q2::client::args::Lock {})
+        .instruction()
         .unwrap();
+
+    ctx.execute_instruction(ix, &[authority])
+        .unwrap()
+        .assert_success();
+}
+
+fn execute_unlock(ctx: &mut AnchorContext, authority: &Keypair, pool: &PoolSetup) {
+    let ix = ctx
+        .program()
+        .accounts(amm_builders_q2::client::accounts::Unlock {
+            authority: authority.pubkey(),
+            config: pool.config,
+        })
+        .args(amm_builders_q2::client::args::Unlock {})
+        .instruction()
+        .unwrap();
+
+    ctx.execute_instruction(ix, &[authority])
+        .unwrap()
+        .assert_success();
 }
 
 fn funded_user(
@@ -787,7 +795,7 @@ fn swap_fails_when_pool_locked() {
         1_000_000_000,
         0,
     );
-    set_pool_locked(&mut ctx, &pool);
+    execute_lock(&mut ctx, &user, &pool);
 
     let ix = ctx
         .program()
@@ -1096,7 +1104,7 @@ fn deposit_fails_when_pool_locked() {
         1_000_000_000,
         0,
     );
-    set_pool_locked(&mut ctx, &pool);
+    execute_lock(&mut ctx, &user, &pool);
 
     let ix = ctx
         .program()
@@ -1350,7 +1358,7 @@ fn withdraw_fails_when_pool_locked() {
         1_000_000_000,
         0,
     );
-    set_pool_locked(&mut ctx, &pool);
+    execute_lock(&mut ctx, &user, &pool);
 
     let ix = ctx
         .program()
@@ -1378,6 +1386,179 @@ fn withdraw_fails_when_pool_locked() {
     assert_anchor_err(
         &ctx.execute_instruction(ix, &[&user]).unwrap(),
         "PoolLocked",
+    );
+}
+
+// --- Lock / unlock ---
+
+#[test]
+fn lock_blocks_swap_and_unlock_restores_trading() {
+    let mut ctx = setup_svm();
+    let (user, base_mint, quote_mint, user_base, user_quote) = funded_user(&mut ctx, 2_000_000_000);
+
+    let pool = initialize_pool(
+        &mut ctx,
+        &user,
+        60,
+        base_mint,
+        quote_mint,
+        user_base,
+        user_quote,
+        1_000_000_000,
+        1_000_000_000,
+        0,
+    );
+
+    execute_lock(&mut ctx, &user, &pool);
+    let config: amm_builders_q2::accounts::Config = ctx.get_account(&pool.config).unwrap();
+    assert!(config.locked);
+
+    let locked_ix = ctx
+        .program()
+        .accounts(amm_builders_q2::client::accounts::Swap {
+            payer: user.pubkey(),
+            config: pool.config,
+            base_mint: pool.base_mint,
+            quote_mint: pool.quote_mint,
+            base_mint_vault: pool.base_vault,
+            quote_mint_vault: pool.quote_vault,
+            user_base_ata: pool.user_base,
+            user_quote_ata: pool.user_quote,
+            token_program: spl_token::ID,
+        })
+        .args(amm_builders_q2::client::args::Swap {
+            direction: amm_builders_q2::types::Direction::BaseToQuote,
+            amount_in: 1,
+            min_amount_out: 0,
+        })
+        .instruction()
+        .unwrap();
+    assert_anchor_err(
+        &ctx.execute_instruction(locked_ix, &[&user]).unwrap(),
+        "PoolLocked",
+    );
+
+    execute_unlock(&mut ctx, &user, &pool);
+    let config: amm_builders_q2::accounts::Config = ctx.get_account(&pool.config).unwrap();
+    assert!(!config.locked);
+
+    let before = read_balances(&ctx, &pool);
+    let swap_out = Calculator::swap_output(50_000_000, pool.fee, before.base_vault, before.quote_vault)
+        .unwrap();
+    execute_swap(
+        &mut ctx,
+        &user,
+        &pool,
+        amm_builders_q2::types::Direction::BaseToQuote,
+        50_000_000,
+        swap_out,
+    );
+}
+
+#[test]
+fn lock_rejects_non_authority() {
+    let mut ctx = setup_svm();
+    let (user, base_mint, quote_mint, user_base, user_quote) = funded_user(&mut ctx, 2_000_000_000);
+
+    let pool = initialize_pool(
+        &mut ctx,
+        &user,
+        61,
+        base_mint,
+        quote_mint,
+        user_base,
+        user_quote,
+        1_000_000_000,
+        1_000_000_000,
+        0,
+    );
+
+    let intruder = Keypair::new();
+    ctx.airdrop(&intruder.pubkey(), SOL_AIRDROP).unwrap();
+
+    let ix = ctx
+        .program()
+        .accounts(amm_builders_q2::client::accounts::Lock {
+            authority: intruder.pubkey(),
+            config: pool.config,
+        })
+        .args(amm_builders_q2::client::args::Lock {})
+        .instruction()
+        .unwrap();
+
+    assert_anchor_err(
+        &ctx.execute_instruction(ix, &[&intruder]).unwrap(),
+        "Unauthorized",
+    );
+}
+
+#[test]
+fn lock_fails_when_already_locked() {
+    let mut ctx = setup_svm();
+    let (user, base_mint, quote_mint, user_base, user_quote) = funded_user(&mut ctx, 2_000_000_000);
+
+    let pool = initialize_pool(
+        &mut ctx,
+        &user,
+        62,
+        base_mint,
+        quote_mint,
+        user_base,
+        user_quote,
+        1_000_000_000,
+        1_000_000_000,
+        0,
+    );
+
+    let lock_ix = || {
+        ctx.program()
+            .accounts(amm_builders_q2::client::accounts::Lock {
+                authority: user.pubkey(),
+                config: pool.config,
+            })
+            .args(amm_builders_q2::client::args::Lock {})
+            .instruction()
+            .unwrap()
+    };
+
+    assert_anchor_err(
+        &ctx.execute_instructions(vec![lock_ix(), lock_ix()], &[&user])
+            .unwrap(),
+        "PoolAlreadyLocked",
+    );
+}
+
+#[test]
+fn unlock_fails_when_pool_not_locked() {
+    let mut ctx = setup_svm();
+    let (user, base_mint, quote_mint, user_base, user_quote) = funded_user(&mut ctx, 2_000_000_000);
+
+    let pool = initialize_pool(
+        &mut ctx,
+        &user,
+        63,
+        base_mint,
+        quote_mint,
+        user_base,
+        user_quote,
+        1_000_000_000,
+        1_000_000_000,
+        0,
+    );
+
+    let ix = ctx
+        .program()
+        .accounts(amm_builders_q2::client::accounts::Unlock {
+            authority: user.pubkey(),
+            config: pool.config,
+        })
+        .args(amm_builders_q2::client::args::Unlock {})
+        .instruction()
+        .unwrap();
+
+    assert_anchor_err(
+        &ctx.execute_instruction(ix, &[&user]).unwrap(),
+        "PoolNotLocked",
     );
 }
 

@@ -37,6 +37,12 @@ pub enum AmmError {
     MaxAmountExceeded,
     #[msg("Pool is locked")]
     PoolLocked,
+    #[msg("Pool is already locked")]
+    PoolAlreadyLocked,
+    #[msg("Pool is not locked")]
+    PoolNotLocked,
+    #[msg("Unauthorized")]
+    Unauthorized,
     #[msg("Reserve is empty")]
     EmptyReserve,
     #[msg("LP supply is zero")]

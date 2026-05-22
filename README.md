@@ -129,6 +129,19 @@ With $f = 100$ (1%): $A_{\text{eff}} = 99$, same formula → $90$ out.
 
 ---
 
+### `lock` / `unlock`
+
+Pool admin controls (set at `initialize` as `authority`). Only that signer may call these instructions.
+
+| Instruction | Effect |
+|-------------|--------|
+| `lock` | Sets `locked = true`. Fails if already locked (`PoolAlreadyLocked`) or signer is not `authority` (`Unauthorized`). |
+| `unlock` | Sets `locked = false`. Fails if not locked (`PoolNotLocked`) or signer is not `authority` (`Unauthorized`). |
+
+While locked, `deposit`, `withdraw`, and `swap` return `PoolLocked`.
+
+---
+
 ## Pool state
 
 | Field | Meaning |

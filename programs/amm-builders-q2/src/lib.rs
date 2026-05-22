@@ -54,4 +54,12 @@ pub mod amm_builders_q2 {
     ) -> Result<()> {
         ctx.accounts.swap(direction, amount_in, min_amount_out)
     }
+
+    pub fn lock(ctx: Context<Lock>) -> Result<()> {
+        ctx.accounts.lock()
+    }
+
+    pub fn unlock(ctx: Context<Unlock>) -> Result<()> {
+        ctx.accounts.unlock()
+    }
 }
