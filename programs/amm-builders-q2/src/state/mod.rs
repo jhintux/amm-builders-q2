@@ -19,3 +19,9 @@ pub enum FixedSide {
     Base,
     Quote
 }
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Direction {
+    BaseToQuote,
+    QuoteToBase,
+}

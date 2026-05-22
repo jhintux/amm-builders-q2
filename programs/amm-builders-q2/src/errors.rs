@@ -30,10 +30,11 @@ pub enum AmmError {
     InvalidBaseMint,
     #[msg("Invalid quote mint")]
     InvalidQuoteMint,
+    #[msg("Invalid fee")]
+    InvalidFee,
 
     #[msg("Max amount exceeded")]
     MaxAmountExceeded,
-
     #[msg("Pool is locked")]
     PoolLocked,
     #[msg("Reserve is empty")]
@@ -44,4 +45,6 @@ pub enum AmmError {
     LiquidityTooLow,
     #[msg("Amount is too low")]
     AmountTooLow,
+    #[msg("Insufficient LP amount")]
+    InsufficientLpAmount
 }

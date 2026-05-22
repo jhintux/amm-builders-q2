@@ -147,6 +147,7 @@ dependencies = [
 name = "amm-builders-q2-litesvm"
 version = "0.1.0"
 dependencies = [
+ "amm-builders-q2",
  "anchor-lang 1.0.2",
  "anchor-litesvm",
  "borsh 1.6.1",

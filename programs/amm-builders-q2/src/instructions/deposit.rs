@@ -14,6 +14,7 @@ pub struct Deposit<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
     #[account(
+        mut,
         seeds = [b"config", config.seed.to_le_bytes().as_ref()],
         bump = config.config_bump,
     )]
@@ -29,12 +30,14 @@ pub struct Deposit<'info> {
     )]
     pub lp_mint: Box<InterfaceAccount<'info, Mint>>,
     #[account(
+        mut,
         associated_token::mint = base_mint,
         associated_token::authority = config,
         associated_token::token_program = token_program,
     )]
     pub base_mint_vault: Box<InterfaceAccount<'info, TokenAccount>>,
     #[account(
+        mut,
         associated_token::mint = quote_mint,
         associated_token::authority = config,
         associated_token::token_program = token_program,

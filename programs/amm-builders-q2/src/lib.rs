@@ -2,11 +2,11 @@ use anchor_lang::prelude::*;
 
 mod errors;
 mod instructions;
-mod math;
+pub mod math;
 mod state;
 
 use instructions::*;
-use state::FixedSide;
+use state::{FixedSide, Direction};
 
 declare_id!("5TUw4ygwTkfZwSjhFonvj8haz4DuQd5vCFhJBHnYmmpc");
 
@@ -36,11 +36,22 @@ pub mod amm_builders_q2 {
             .deposit(fixed_side, amount_in, max_amount, min_lp_amount)
     }
 
-    /*pub fn withdraw(ctx: Context<Withdraw>) -> Result<()> {
-        Ok(())
+    pub fn withdraw(
+        ctx: Context<Withdraw>,
+        lp_amount: u64,
+        min_base_amount: u64,
+        min_quote_amount: u64,
+    ) -> Result<()> {
+        ctx.accounts
+            .withdraw(lp_amount, min_base_amount, min_quote_amount)
     }
 
-    pub fn swap(ctx: Context<Swap>) -> Result<()> {
-        Ok(())
-    }*/
+    pub fn swap(
+        ctx: Context<Swap>,
+        direction: Direction,
+        amount_in: u64,
+        min_amount_out: u64,
+    ) -> Result<()> {
+        ctx.accounts.swap(direction, amount_in, min_amount_out)
+    }
 }

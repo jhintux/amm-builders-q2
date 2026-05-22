@@ -87,6 +87,8 @@ impl<'info> Initialize<'info> {
         fee: u16,
         bumps: &InitializeBumps,
     ) -> Result<()> {
+        require!(fee < 10_000, AmmError::InvalidFee);
+
         self.config.set_inner(Config {
             seed,
             base_mint: self.base_mint.key(),
