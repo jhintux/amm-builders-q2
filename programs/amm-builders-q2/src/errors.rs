@@ -22,4 +22,26 @@ pub enum AmmError {
     /// Checked_Mul Overflow
     #[msg("Checked_Mul Overflow")]
     CheckedMulOverflow,
+    /// Checked_Div Overflow
+    #[msg("Checked_Div Overflow")]
+    CheckedDivOverflow,
+
+    #[msg("Invalid base mint")]
+    InvalidBaseMint,
+    #[msg("Invalid quote mint")]
+    InvalidQuoteMint,
+
+    #[msg("Max amount exceeded")]
+    MaxAmountExceeded,
+
+    #[msg("Pool is locked")]
+    PoolLocked,
+    #[msg("Reserve is empty")]
+    EmptyReserve,
+    #[msg("LP supply is zero")]
+    NoLpSupply,
+    #[msg("Liquidity amount is too low")]
+    LiquidityTooLow,
+    #[msg("Amount is too low")]
+    AmountTooLow,
 }
